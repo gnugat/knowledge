@@ -20,9 +20,9 @@ Speaker: Mitchel Vroege
 
 ## Recap
 
-Mitchel Vroege's talk makes a clear case for _augmenting_ Symfony applications with Rust rather than rewriting them.
-The central message is pragmatic: PHP and Symfony are great, but when specific parts of an application hit CPU or memory limits,
-PHP's Foreign Function Interface (FFI) allows developers to selectively offload those "hot paths" to native code (often Rust)
+Mitchel Vroege doesn't want you to rewrite your Symfony application in Rust, but to _augment_ it with Rust.
+Mitchel likes PHP and Symfony, but when specific parts of an application hit CPU or memory limits,
+you can use PHP's Foreign Function Interface (FFI) to move those "hot paths" to native code (often Rust),
 while keeping the rest of the system unchanged.
 
 ![Introduction slide 1](./symfony-and-rust-accelerating-hot-paths-with-ffi/01-introduction-not-talking-about.png)
@@ -30,44 +30,44 @@ while keeping the rest of the system unchanged.
 
 ### FFI
 
-The talk begins by positioning FFI as a low-friction alternative to PHP extensions.
-Introduced in PHP 7.4, FFI allows PHP code to load shared libraries, call C-compatible functions,
+Mitchel starts by presenting FFI as a low-friction alternative to PHP extensions.
+Since PHP 7.4, with FFI, you can load shared libraries from PHP code, call C-compatible functions,
 and work with native data structures directly.
-Rust fits well here because it can compile to a C ABI while offering strong safety guarantees and efficient memory management.
+Rust is a good fit, because you can compile it to a C ABI, and you get strong safety guarantees and efficient memory management.
 
 ![What is FFI slide](./symfony-and-rust-accelerating-hot-paths-with-ffi/03-what-is-ffi.png)
 
 ### Rust, but when?
 
-A key theme is _when_ Rust actually makes sense.
-Vroege stresses that not every performance issue warrants native code.
-Rust via FFI is most effective for CPU-bound workloads such as heavy calculations, large JSON parsing,
+Mitchel spends a good part of the talk on _when_ Rust actually makes sense.
+Mitchel stresses that you don't need native code for every performance issue.
+You get the most out of Rust via FFI for CPU-bound workloads such as heavy calculations, large JSON parsing,
 or logic that runs frequently with little or no I/O.
 
-Conversely, I/O-bound tasks (database access, network calls) see no benefit,
-and infrequent jobs may not justify the added complexity or maintenance cost.
+For I/O-bound tasks (database access, network calls), you get no benefit,
+and for infrequent jobs, the added complexity and maintenance cost might not be worth it.
 
 ![When is rust ok slide](./symfony-and-rust-accelerating-hot-paths-with-ffi/04-when-does-using-rust-make-sense.png)
 ![When is rust not ok slide](./symfony-and-rust-accelerating-hot-paths-with-ffi/05-when-is-ffi-not-worth-the-hassle.png)
 
 ### Profiling first
 
-Before reaching for Rust, developers should first identify real bottlenecks using profiling tools.
-The talk demonstrates how Symfony’s built-in profiler, Xdebug, Blackfire,
-and CLI profiling can pinpoint slow paths and memory usage.
-Only once a genuine hotspot is confirmed should FFI be considered.
+Before reaching for Rust, Mitchel recommends finding the real bottlenecks with profiling tools.
+Mitchel shows how to pinpoint slow paths and memory usage with Symfony’s built-in profiler, Xdebug, Blackfire,
+and CLI profiling.
+Only once you've confirmed a genuine hotspot should you consider FFI.
 
 ![Profiling slide](./symfony-and-rust-accelerating-hot-paths-with-ffi/06-how-do-we-know-what-is-slow.png)
 
 ### Rust-to-C
 
-On the implementation side, the talk walks through a practical example:
+For the implementation, Mitchel walks through a practical example:
 exposing Rust functions with `extern "C"` and `#[no_mangle]`, compiling them into a shared library,
 and defining matching C signatures in PHP using `FFI::cdef()`.
 
-While the Rust-to-C binding layer can feel a bit awkward,
+The Rust-to-C binding layer can feel a bit awkward to write,
 especially around strings and structs,
-the setup is manageable and can be cleanly hidden behind a Symfony service or bundle.
+but the setup is manageable, and you can cleanly hide it behind a Symfony service or bundle.
 
 ![Code example Rust slide](./symfony-and-rust-accelerating-hot-paths-with-ffi/07-code-example-rust.png)
 ![Code example FFI slide](./symfony-and-rust-accelerating-hot-paths-with-ffi/08-code-example-ffi.png)
@@ -76,15 +76,15 @@ the setup is manageable and can be cleanly hidden behind a Symfony service or bu
 
 ### Nuanced performance
 
-Performance results are encouraging but nuanced.
-In the demo, replacing a PHP implementation with Rust dramatically reduced execution time
+The performance results are encouraging, with some nuance.
+In the demo, after replacing a PHP implementation with Rust, Mitchel got a dramatically lower execution time,
 and even cut peak memory usage by more than half.
-However, benchmarking also showed that FFI has a small overhead, reinforcing the idea that it’s a precision tool:
-you need a real performance win to offset the cost of crossing the PHP, native boundary.
+However, in Mitchel's benchmarks, there was also a small overhead with FFI, so you should only use it on precise targets:
+you need a real performance win to make up for the cost of crossing the boundary between PHP and native code.
 
 ### Conclusion
 
-The talk concludes with a balanced takeaway: Rust isn’t scary, FFI is powerful,
-and the gains can be substantial, but only when used deliberately.
-Symfony remains the core platform, Rust is an accelerator for specific problem areas,
-and a shared repository provides a ready-to-use skeleton for experimentation.
+Mitchel concludes that Rust isn’t scary, that FFI is powerful,
+and that you can get substantial gains, as long as you use it deliberately:
+keep Symfony as the core platform, and use Rust to speed up specific problem areas.
+To experiment, you can start from the ready-to-use skeleton in Mitchel's shared repository.
