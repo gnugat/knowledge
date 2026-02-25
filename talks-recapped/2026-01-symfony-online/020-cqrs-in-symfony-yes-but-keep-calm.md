@@ -15,20 +15,20 @@ Speaker: Oskar Barcz
 
 ## Recap
 
-Oskar Barcz opens with a provocation: CQRS is everywhere — DDD practitioners use it, junior developers encounter it as soon as they see a Handler class — yet it is constantly associated with over-engineering and complexity.
-The talk's goal is to show that CQRS, at its core, is a simple and pragmatic idea you can adopt without going anywhere near event sourcing, aggregate roots, or distributed systems.
+Oskar Barcz points out that CQRS is everywhere (DDD practitioners use it, and junior developers encounter it as soon as they see a Handler class), yet people constantly associate it with over-engineering and complexity.
+Oskar wants to show that, at its core, CQRS is a simple and pragmatic idea you can adopt without going anywhere near event sourcing, aggregate roots, or distributed systems.
 
 ### The Symfony \*Service hell
 
-The starting point is a pattern almost every Symfony developer has written: a controller that does too much, refactored by extracting a service class.
+Oskar starts with a pattern almost every Symfony developer has written: a controller that does too much, refactored by extracting a service class.
 
 ![The common way: UserService with many methods](./020-cqrs-in-symfony-yes-but-keep-calm/00-the-common-way.png)
 
 The `UserService` looks reasonable at first: a single class that handles `createUser`, `updateUser`, `updateUserBalance`, `disableUser`, `enableUser`, `removeUser`, `removeUserSilently`.
-But Robert Martin's Single Responsibility Principle states that a class should have only one reason to change.
+But according to Robert Martin's Single Responsibility Principle, a class should have only one reason to change.
 That `UserService` has seven.
 Change anything about how users are enabled, or how they are deleted, or how their balance is updated, and you touch the same file.
-This is the Symfony `*Service` hell: you moved code out of the controller, but you only shuffled the problem elsewhere.
+Oskar calls this the Symfony `*Service` hell: you moved code out of the controller, but you only shuffled the problem elsewhere.
 
 ### What CRUD doesn't capture
 
@@ -39,21 +39,21 @@ Create is a POST, Read is a GET, Update is a PATCH, Delete is a DELETE.
 
 But real applications are not pure CRUD.
 "Enable user" is not a `POST /users` or a `PATCH /users/{id}` in any meaningful sense.
-"Cancel booking", "Mark invoice as paid", "Generate monthly report" — these are business actions with a clear intention that the REST vocabulary cannot express precisely.
+"Cancel booking", "Mark invoice as paid", "Generate monthly report" - these are business actions with a clear intention, which you can't express precisely with the REST vocabulary.
 
 ![All different logic we hide under different endpoints](./020-cqrs-in-symfony-yes-but-keep-calm/02-mixed-logic.png)
 
-All that different logic ends up hidden under endpoints, with the complexity growing inside services that accumulate methods over time.
+All that different logic ends up hidden under endpoints, and services get more and more methods over time, growing in complexity.
 
 ### Commands: intention and payload
 
-CQRS — Command Query Responsibility Segregation — proposes a simple split: either you are changing the system, or you are reading from it.
+With CQRS (Command Query Responsibility Segregation), you split things simply: either you are changing the system, or you are reading from it.
 On the write side, each action becomes a **Command**: a small, immutable object that carries two things.
 
 ![Command = intention + payload](./020-cqrs-in-symfony-yes-but-keep-calm/03-command.png)
 
-The **intention** is encoded in the class name itself: `CreateUserCommand` tells you exactly what the system is being asked to do.
-The **payload** is whatever data is needed to perform that action — for user creation, that is `$name` and `$email` (and an ID, generated upfront by the caller).
+The **intention** is encoded in the class name itself: from `CreateUserCommand`, you know exactly what the system is being asked to do.
+The **payload** is whatever data is needed to perform that action - for user creation, that is `$name` and `$email` (and an ID, generated upfront by the caller).
 Commands are `readonly` classes; they should not change after construction.
 
 Each Command has exactly one **Handler**, a class with a single `__invoke(CreateUserCommand $command): void` method that contains the business logic for that one use case.
@@ -66,18 +66,18 @@ If something changes in user creation, only `CreateUserHandler` changes.
 
 ### Easier to test, easier to reason about
 
-The testability improvement is immediate.
+Right away, you can test it more easily.
 
 ![Imagine writing test cases for both classes](./020-cqrs-in-symfony-yes-but-keep-calm/05-imagine-writing-test-cases.png)
 
-Writing unit tests for a `UserService` with seven methods means writing test cases that span all seven concerns in a single test file, which easily grows to thousands of lines.
-Writing unit tests for `CreateUserHandler` means writing test cases for one thing.
-Five edge cases in user creation produce a focused, readable test file.
-SRP compliance is no longer aspirational — it is structural.
+To unit test a `UserService` with seven methods, you write test cases spanning all seven concerns in a single test file, which easily grows to thousands of lines.
+To unit test `CreateUserHandler`, you write test cases for one thing.
+For five edge cases in user creation, you get a focused, readable test file.
+With this structure, you comply with SRP by default.
 
 ### The file structure and the controller
 
-The recommended folder layout puts Commands and their Handlers side by side under a `Command/` directory, Queries under a `Query/` directory, with the Controller, Entity, and Repository at their usual locations.
+Oskar recommends putting Commands and their Handlers side by side under a `Command/` directory, Queries under a `Query/` directory, with the Controller, Entity, and Repository at their usual locations.
 
 ![File structure: SRP? ah yes!](./020-cqrs-in-symfony-yes-but-keep-calm/06-srp.png)
 
@@ -89,7 +89,7 @@ It no longer knows which class handles the command or what it does internally.
 
 ### Queries don't need a bus
 
-For the read side, a separate **Query** class can be a plain service with an `__invoke` method — and because Symfony supports controller method injection, the query object can be injected directly into the action method without going through a bus at all.
+For the read side, a separate **Query** class can be a plain service with an `__invoke` method - and since controller method injection is supported in Symfony, the query object can be injected directly into the action method without going through a bus at all.
 
 ![GetUserByIdQuery as a plain service](./020-cqrs-in-symfony-yes-but-keep-calm/08-query.png)
 
@@ -98,13 +98,13 @@ The controller method receives it as an injected argument, calls it with the rel
 
 ![Controller with method injection: Yes, controller is nicer too!](./020-cqrs-in-symfony-yes-but-keep-calm/09-nicer-controller.png)
 
-A separate Query object — a DTO wrapping filter parameters — is only worth creating when the query has enough parameters to justify it.
+A separate Query object - a DTO wrapping filter parameters - is only worth creating when the query has enough parameters to justify it.
 For simple lookups, the method parameter itself is sufficient.
-The guidance: don't create objects you don't need.
+Oskar's advice is to not create objects you don't need.
 
 ### The flow, and what the bus unlocks
 
-The three diagrams illustrate how the architecture evolves.
+Oskar shows how the architecture evolves in three diagrams.
 First, the straightforward approach: Request → Controller → Repository → Response.
 Then the service layer: an extra hop, but the same linear chain.
 Then CQRS: the controller hands off to a command bus, which finds the specific handler, which calls the repository.
@@ -115,7 +115,7 @@ Then CQRS: the controller hands off to a command bus, which finds the specific h
 
 ![Request → Controller → Command bus → Specific handler → Repository → Response](./020-cqrs-in-symfony-yes-but-keep-calm/12-flow.png)
 
-The bus is where CQRS starts to compound.
+With the bus, you start getting more out of CQRS.
 When commands are dispatched synchronously, the handler runs in the same request and the response waits for it.
 But the bus can also dispatch commands **asynchronously**: the HTTP service acknowledges the request immediately, and a separate worker picks up the command and executes the handler out of band.
 
@@ -123,34 +123,33 @@ But the bus can also dispatch commands **asynchronously**: the HTTP service ackn
 
 ![HTTP service / Worker boundary with user gets response in milliseconds](./020-cqrs-in-symfony-yes-but-keep-calm/14-flow.png)
 
-Generating a monthly report over millions of transactions no longer forces the user to wait five minutes for an HTTP response.
-The user gets an acknowledgement in milliseconds; the worker does the heavy lifting whenever it can.
-Symfony Messenger — which is already powering Symfony Mailer under the hood — provides this infrastructure out of the box, with support for Doctrine, RabbitMQ, Amazon SQS, and more.
+When generating a monthly report over millions of transactions, the user no longer has to wait five minutes for an HTTP response.
+The user gets an acknowledgement in milliseconds, and the worker does the heavy lifting whenever it can.
+You get this infrastructure out of the box with Symfony Messenger (which Symfony Mailer already uses under the hood), with support for Doctrine, RabbitMQ, Amazon SQS, and more.
 
 ### But do you need it?
 
-The iceberg slide is deliberate.
+Oskar then shows an iceberg slide, on purpose.
 
 ![...but do you need it?](./020-cqrs-in-symfony-yes-but-keep-calm/15-is-it-needed.png)
 
-Event sourcing, read models, write models, sagas, distributed workers, independent scaling — these are all real capabilities that CQRS enables.
-They are also all optional.
-The core of the pattern — one class per intent, a bus to dispatch it, a handler to execute it — is available without any of the advanced machinery.
+With CQRS, you can do event sourcing, read models, write models, sagas, distributed workers, and independent scaling, but all of it is optional.
+You can use the core of the pattern (one class per intent, a bus to dispatch it, a handler to execute it) without any of the advanced machinery.
 
 ### What CQRS is
 
-The conclusion slide lists everything the pattern can give you.
+To conclude, Oskar lists everything you can get from the pattern.
 
 ![CQRS is... real unit testing, (a)sync, independent scaling, code segregation, logic segregation, code reusability, centralized validation, event sourcing, improved observability](./020-cqrs-in-symfony-yes-but-keep-calm/16-conclusion.png)
 
-Real unit testing, because handlers are small and focused.
-Sync or async execution, because the bus abstracts the transport.
-Independent scaling, because workers can scale separately from the HTTP service.
-Code and logic segregation, and code reusability between handlers.
-Centralized validation through bus middleware.
-Improved observability, because every intent is a named, loggable object.
-A path to event sourcing, if the application ever needs it.
+* real unit testing, because handlers are small and focused
+* sync or async execution, because the transport is hidden behind the bus
+* independent scaling, because workers can scale separately from the HTTP service
+* code and logic segregation, and code reusability between handlers
+* centralized validation through bus middleware
+* improved observability, because every intent is a named, loggable object
+* a path to event sourcing, if the application ever needs it
 
-The overarching message: you don't need to adopt any of these to benefit from the pattern.
-CQRS at its simplest is just a discipline — one class, one purpose, one reason to change — and that discipline alone makes code easier to read, test, and maintain.
+But Oskar insists that you don't need any of these to benefit from the pattern.
+At its simplest, CQRS is just a discipline (one class, one purpose, one reason to change), and with that discipline alone, your code is easier to read, test, and maintain.
 Pick what you need and leave the rest for when you actually need it.
