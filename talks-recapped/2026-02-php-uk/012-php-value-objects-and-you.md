@@ -26,11 +26,11 @@ and found it hard to imagine working without them.
 
 ### What a value object is
 
-The framing Dan reaches for is Michelangelo and the block of marble.
+Dan compares it to Michelangelo and the block of marble.
 The sculptor does not impose a form on the stone.
 He chips away the excess until the form that was already inside is revealed.
-Programming works the same way: a problem arrives as a vague requirement, and the
-model emerges as you work on it.
+It's the same when programming: you start with a vague requirement, and the
+model takes shape as you work on it.
 Value objects are one of the tools for that process.
 
 A value is something whose identity is the sum of its parts.
@@ -38,10 +38,10 @@ The number seven is a value. You cannot update seven to become eight.
 Eight is a separate value. An IP address works the same way: change any of its
 components and you have a different IP address, a different identity.
 An order entity, by contrast, has an identifier. Its status and contents can
-change while it remains the same order. That distinction, identity by attributes
-versus identity by a separate key, separates value objects from entities.
+change while it remains the same order. That's the difference between value objects and entities:
+identity by attributes, versus identity by a separate key.
 
-Value objects can be found in the wild as soon as you start looking:
+As soon as you start looking, you find value objects in the wild:
 
 ```php
 Date::fromYmd(2011, 1, 1)                  // a specific day in the year
@@ -53,7 +53,7 @@ ByteOffsetRange::fromInts(1, 2)            // a range of byte offsets
 
 The minimal value object is just a class wrapping its attributes.
 Dan's example is a color with red, green, and blue integer.
-That alone is already ten times better than passing the three variables around separately.
+Dan finds that alone already ten times better than passing the three variables around separately.
 
 ### Building a good value object
 
@@ -64,8 +64,8 @@ Operations on a value object should return a new instance rather than modifying
 the existing one.
 The class should also be `final`: there is no good reason to extend a value object.
 
-**Validation in the constructor** is what gives a value object its guarantee.
-If a value object can be instantiated, it should be assumed valid.
+With **validation in the constructor**, you get the value object's guarantee:
+if a value object can be instantiated, it should be assumed valid.
 Any function receiving a value object as a parameter does not need to
 re-validate its contents:
 
@@ -90,16 +90,16 @@ The validation lives in the constructor and every static constructor delegates t
 This is the essential rule: no matter which format the value object is created from,
 it is always validated by the same rules.
 The constructor is the guard against invalid state.
-Dan recommends against using an assertion library for this: coupling to an external
-library to avoid a few lines of code also means the exceptions thrown are not part
+Dan recommends against using an assertion library for this: if you couple to an external
+library to avoid a few lines of code, the exceptions thrown are no longer part
 of your domain, and good exception messages are worth writing by hand.
 
 **Static constructors** are a natural next step for richer types.
-Making the constructor private and exposing named static methods like `fromRGB`,
-`fromHex`, or `fromHSV` does two things: it hides the internal representation
-(which can then be changed without affecting callers), and it makes the available
+When you make the constructor private and expose named static methods like `fromRGB`,
+`fromHex`, or `fromHSV`, you hide the internal representation
+(which you can then change without affecting callers), and you make the available
 entry points discoverable.
-Typing `Color::` in an IDE shows every way the concept can be constructed.
+When you type `Color::` in an IDE, you see every way the concept can be constructed.
 
 No matter how the object was instantiated, equivalent values produce the same
 internal state:
@@ -128,22 +128,21 @@ ClassName::from('Acme\\Baz\\Foobar')->namespace() === 'Acme\\Baz';
 Date::fromYmd(2024, 01, 01)->dayOfTheYear() === 1;
 ```
 
-**Composition** extends this further.
+With **composition**, you go further.
 A `ByteOffset` value object can be combined with another to form a `ByteOffsetRange`.
 The range gains its own behaviors while the constituent atoms remain reusable on
 their own.
 
 ### Finding value objects in existing code
 
-Dan's preferred signal is the utility class.
+Dan mostly looks for utility classes.
 A `ColorUtils` class with static methods that take seven parameters
 (R1, G1, B1, R2, G2, B2, plus a position) is a function that does not know
 where it belongs.
-Introducing a `Color` value object reduces the parameter count.
-Introducing a `ColorRange` reduces it further.
-Moving the interpolation method onto `ColorRange` eliminates the utility class
-entirely.
-The function found its home.
+Introduce a `Color` value object, and you have fewer parameters.
+Introduce a `ColorRange`, and you have even fewer.
+Move the interpolation method onto `ColorRange`, and you no longer need the
+utility class: the function found its home.
 
 Another signal is a pair of variables that always travel together:
 
@@ -157,11 +156,11 @@ function make_payment(Money $money): Receipt;
 
 As separate arguments, `$amount` and `$code` represent a quantity and a unit.
 Together they represent an amount of currency, which is what the function actually needs.
-Keeping them separate means they can diverge anywhere along a 1,000-line action method.
-Wrapping them in a `Money` value object locks them together at the point of
-construction and protects them for the rest of their journey through the code.
-Dan's point is that this does not happen by design up front.
-It emerges from iterating on the model, chipping away until the form reveals itself.
+If you keep them separate, they can diverge anywhere along a 1,000-line action method.
+If you wrap them in a `Money` value object, they're locked together at the point of
+construction, and protected for the rest of their journey through the code.
+Dan's point is that you don't design this up front:
+you find it by iterating on the model, chipping away until the form reveals itself.
 
 ### Operators and equality
 
@@ -184,8 +183,8 @@ Greater-than and multiplication do not map cleanly to PHP operators, but that is
 The language of the domain is often more specific and more meaningful than generic symbols.
 A color is not simply "greater than" another color.
 It might be brighter, darker, or more saturated.
-Domain-specific method names communicate intent in a way that overloaded operators
-never could:
+With domain-specific method names, you communicate intent in a way you never
+could with overloaded operators:
 
 ```php
 $newColor = $color1->mix($color2);
@@ -196,11 +195,10 @@ $date2 = $date1->addDays(2);
 ### Anti-patterns
 
 **Bypassing the constructor in static methods.**
-Assigning directly to private properties from within a static constructor rather
-than delegating to the real constructor multiplies the places where validation
-must happen.
-Every static constructor becomes responsible for its own validation, and the
-guarantee that "if it exists, it is valid" erodes.
+If you assign directly to private properties from within a static constructor,
+rather than delegating to the real constructor, you have to validate in more places.
+Every static constructor becomes responsible for its own validation, and you can
+no longer rely on the guarantee that "if it exists, it is valid".
 Always use the constructor.
 It is the single point of entry and the right place for the guard.
 
@@ -209,15 +207,15 @@ An interface that requires every value object to implement `equals`,
 `greaterThan`, and `lessThan` imposes constraints that do not make sense for
 all values.
 Can a `ClassName` be said to be "greater than" another `ClassName`?
-The interface reduces expressiveness without adding safety.
-Value objects should start life in ignorance and evolve what they need.
-Preemptively reaching for `extends` or `implements` is a code smell.
+With such an interface, you lose expressiveness without gaining safety.
+Value objects should start life in ignorance and evolve what they need,
+and Dan considers it a code smell to reach for `extends` or `implements` preemptively.
 
 **Organizing by technical type rather than domain.**
-A `ValueObjects` namespace that collects every value object in the project
-regardless of domain is how legacy codebases start.
-Organizing by bounded context instead gives each domain its own space and keeps
-related concepts together:
+Legacy codebases start with a `ValueObjects` namespace that collects every value
+object in the project, regardless of domain.
+If you organize by bounded context instead, each domain gets its own space, and
+related concepts stay together:
 
 ```
 src/
@@ -230,41 +228,42 @@ src/
 ```
 
 **The `ValueObject` suffix.**
-It does not matter that `Color` is a value object. It matters that it is a color.
-The real world does not care about value objects, collections, or interfaces.
-These are a consequence of modelling, not the goal of it.
-`Color::fromRgb(255, 10, 255)` reads better than
-`ColorValueObject::fromRgb(255, 10, 255)` in every context.
+For Dan, what matters is that `Color` represents a color, and being a value
+object is only a detail.
+There are no value objects, collections, or interfaces in the real world:
+we end up with them while modelling, but they're not what we're after.
+In every context, you can read `Color::fromRgb(255, 10, 255)` more easily than
+`ColorValueObject::fromRgb(255, 10, 255)`.
 
 **Manual `fromArray` and `toArray` methods.**
 How a value is represented on the wire is not the concern of the value itself.
-Doing this by hand means the developer is responsible for validating that array
+If you do this by hand, you're responsible for validating that array
 keys exist and have the right types, and developers are not good at that.
 The property names end up referenced in multiple places.
-None of that code is necessary if you use a mapping library, and you absolutely should.
+You don't need any of that code if you use a mapping library, and Dan says you absolutely should.
 Dan points to Valinor as an example worth looking at.
 
 **Mocking value objects in tests.**
 Neither side of the mocking debate advocates for mocking value objects.
 They have no side effects, no dependencies, and no behavior that varies at runtime.
-Mocking a value object is like mocking the number seven.
-Instantiate it directly.
+Mocking a value object would be like mocking the number seven,
+so instantiate it directly.
 
 ### The Q&A
 
 On whether to throw domain-specific exceptions when construction fails: yes,
 if it makes sense in the domain and the exception is likely to be caught.
 For exceptions that will never be caught, a plain runtime exception is sufficient.
-A follow-up from the audience noted that older PHP versions (before 7.4) could not
+Someone in the audience noted that, before PHP 7.4, you couldn't
 throw exceptions in certain magic method contexts, which is one historical
 justification for static constructors that perform the validation before delegating.
 
 On reusing a value object across domains: if two domains genuinely model the same
 concept in the same way, extract it into a shared agnostic space between them.
-If the needs diverge even subtly, separate objects serve the domains better.
+If the needs diverge even subtly, Dan recommends separate objects.
 
 On whether to use a validation library inside a value object: no.
 Validation of user input belongs on the DTO at the controller boundary.
 Once that input has been validated, it maps to value objects through the constructor,
 which handles the domain-level constraints.
-The two layers of validation serve different purposes and should stay separate.
+Dan keeps the two layers of validation separate, as they have different purposes.
