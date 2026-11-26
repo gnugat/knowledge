@@ -58,8 +58,9 @@ edorian gave a behind the scenes look at
 Both talks came to the same conclusion: PHP matters, it is in good hands,
 but it needs funding to keep going.
 
-fabpot opened the conference with a keynote on the TUI component
-and on working with AI agents.
+fabpot opened the conference with a [keynote](./001-keynote.md)
+on how AI agents changed the way he and the Symfony core team work,
+from automated releases to more than one security report a day.
 He shared that LLMs are really good at finding
 "edge cases of an edge case of an edge case",
 which can never happen in real life,
