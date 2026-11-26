@@ -25,8 +25,9 @@ retreating was simple and smooth.
 
 That's something I'd love to see again.
 
-Fabien opened the conference with a keynote on the TUI component
-and on working with AI agents.
+Fabien opened the conference with a [keynote](./001-keynote.md)
+on how AI agents changed the way he and the Symfony core team work,
+from automated releases to more than one security report a day.
 
 He shared that LLMs are really good at finding
 "edge cases of an edge case of an edge case",
